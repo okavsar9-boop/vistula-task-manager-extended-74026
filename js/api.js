@@ -65,15 +65,36 @@ async function request(method, path, body) {
   return res.status === 204 ? null : res.json();
 }
 
+// ---- Owners ----------------------------------------------------------------
+// Every owner has their own task manager (own categories + own tasks).
+// The current owner is remembered in the browser and added to every request.
+const OWNER_KEY = 'vistula.ownerId';
+let currentOwnerId = Number(localStorage.getItem(OWNER_KEY)) || null;
+
+export const getOwnerId = () => currentOwnerId;
+export function setOwnerId(id) {
+  currentOwnerId = id ? Number(id) : null;
+  if (currentOwnerId) localStorage.setItem(OWNER_KEY, String(currentOwnerId));
+  else localStorage.removeItem(OWNER_KEY);
+}
+const ownerFilter = () => `&owner_id=eq.${Number(currentOwnerId)}`;
+
+// GET  /owners?select=*
+export const getOwners = () => request('GET', '/owners?select=*&order=name.asc');
+// POST /owners
+export const createOwner = (name) => request('POST', '/owners', { name });
+// DELETE /owners?id=eq.N  (cascades: removes that owner's categories and tasks)
+export const deleteOwner = (id) => request('DELETE', `/owners?id=eq.${Number(id)}`);
+
 // ---- Categories ------------------------------------------------------------
 // GET  /categories?select=*
-export const getCategories = () => request('GET', '/categories?select=*&order=name.asc');
+export const getCategories = () => request('GET', `/categories?select=*${ownerFilter()}&order=name.asc`);
 // POST /categories
-export const createCategory = (name) => request('POST', '/categories', { name });
+export const createCategory = (name) => request('POST', '/categories', { name, owner_id: currentOwnerId });
 // PATCH /categories?id=eq.N  (returns the updated rows)
-export const updateCategory = (id, name) => request('PATCH', `/categories?id=eq.${Number(id)}`, { name });
+export const updateCategory = (id, name) => request('PATCH', `/categories?id=eq.${Number(id)}${ownerFilter()}`, { name });
 // DELETE /categories?id=eq.N  (returns the deleted rows; fails with 409 while tasks still use it)
-export const deleteCategory = (id) => request('DELETE', `/categories?id=eq.${Number(id)}`);
+export const deleteCategory = (id) => request('DELETE', `/categories?id=eq.${Number(id)}${ownerFilter()}`);
 
 // ---- Tasks -----------------------------------------------------------------
 /**
@@ -83,7 +104,7 @@ export const deleteCategory = (id) => request('DELETE', `/categories?id=eq.${Num
  * Filtering happens in the database, not in JavaScript.
  */
 export function getTasks({ categoryId = 'all', status = 'all' } = {}) {
-  let path = '/tasks?select=*,categories(name)';
+  let path = `/tasks?select=*,categories(name)${ownerFilter()}`;
   if (categoryId !== 'all') path += `&category_id=eq.${Number(categoryId)}`;
   if (status === 'active') path += '&completed=eq.false';
   if (status === 'completed') path += '&completed=eq.true';
@@ -92,8 +113,8 @@ export function getTasks({ categoryId = 'all', status = 'all' } = {}) {
 }
 
 // POST /tasks
-export const createTask = (task) => request('POST', '/tasks', task);
+export const createTask = (task) => request('POST', '/tasks', { ...task, owner_id: currentOwnerId });
 // PATCH /tasks?id=eq.N  (title, description, completed and/or category_id)
-export const updateTask = (id, changes) => request('PATCH', `/tasks?id=eq.${Number(id)}`, changes);
+export const updateTask = (id, changes) => request('PATCH', `/tasks?id=eq.${Number(id)}${ownerFilter()}`, changes);
 // DELETE /tasks?id=eq.N
-export const deleteTask = (id) => request('DELETE', `/tasks?id=eq.${Number(id)}`);
+export const deleteTask = (id) => request('DELETE', `/tasks?id=eq.${Number(id)}${ownerFilter()}`);

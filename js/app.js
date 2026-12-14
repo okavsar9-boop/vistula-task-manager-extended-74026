@@ -3,6 +3,7 @@ import * as api from './api.js';
 const $ = (id) => document.getElementById(id);
 
 const state = {
+  owners: [],
   categories: [],
   tasks: [],
   filters: { categoryId: 'all', status: 'all' },
@@ -21,7 +22,7 @@ function toast(message, isError = false) {
 }
 
 function describeError(err) {
-  if (err.code === '23505') return 'That category already exists.';
+  if (err.code === '23505') return 'That name already exists.';
   if (err.code === '23503') return 'The selected category does not exist.';
   return err.message || 'Something went wrong.';
 }
@@ -147,6 +148,36 @@ function renderTasks() {
   $('result-count').textContent = `${n} task${n === 1 ? '' : 's'}`;
 }
 
+// ---- Owners -----------------------------------------------------------------
+const currentOwner = () => state.owners.find((o) => o.id === api.getOwnerId());
+
+function renderOwners() {
+  const sel = $('owner-select');
+  sel.replaceChildren();
+  for (const o of state.owners) sel.append(new Option(o.name, o.id));
+  if (currentOwner()) sel.value = String(api.getOwnerId());
+  $('owner-count').textContent = String(state.owners.length);
+  $('owner-label').textContent = currentOwner() ? `· ${currentOwner().name}` : '';
+  $('owner-delete').disabled = state.owners.length <= 1;
+}
+
+async function loadOwners() {
+  state.owners = await api.getOwners();
+  // remembered owner may have been deleted: fall back to the first one
+  if (!currentOwner() && state.owners.length) api.setOwnerId(state.owners[0].id);
+  renderOwners();
+}
+
+async function reloadForOwner() {
+  state.filters = { categoryId: 'all', status: 'all' };
+  state.editingCategory = null;
+  for (const b of $('filter-status').querySelectorAll('button')) {
+    b.setAttribute('aria-pressed', String(b.dataset.status === 'all'));
+  }
+  await loadCategories();
+  await loadTasks();
+}
+
 // ---- Data loading -----------------------------------------------------------
 async function loadCategories() {
   state.categories = await api.getCategories();
@@ -212,6 +243,37 @@ async function removeCategory(category) {
 
 // ---- Events -----------------------------------------------------------------
 function bindEvents() {
+  $('owner-select').addEventListener('change', (e) => {
+    api.setOwnerId(e.target.value);
+    renderOwners();
+    safely(reloadForOwner);
+  });
+
+  $('owner-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = $('owner-name').value.trim();
+    if (!name) return toast('Please enter an owner name.', true);
+    safely(async () => {
+      const [created] = await api.createOwner(name);
+      $('owner-form').reset();
+      api.setOwnerId(created.id);
+      await loadOwners();
+      await reloadForOwner();
+    }, `Owner "${name}" added. This is their own empty task manager.`);
+  });
+
+  $('owner-delete').addEventListener('click', () => {
+    const owner = currentOwner();
+    if (!owner || state.owners.length <= 1) return;
+    if (!confirm(`Delete the owner "${owner.name}" with ALL their tasks and categories?`)) return;
+    safely(async () => {
+      await api.deleteOwner(owner.id);
+      api.setOwnerId(null);
+      await loadOwners();
+      await reloadForOwner();
+    }, `Owner "${owner.name}" was deleted.`);
+  });
+
   $('task-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const title = $('task-title').value.trim();
@@ -354,8 +416,14 @@ async function init() {
     return;
   }
   try {
-    await loadCategories();
-    await loadTasks();
+    await loadOwners();
+  } catch (err) {
+    $('migration-banner').hidden = false; // owners table / owner_id columns not created yet
+    $('task-list').setAttribute('aria-busy', 'false');
+    return toast('Run migration_owners.sql in Supabase first.', true);
+  }
+  try {
+    await reloadForOwner();
   } catch (err) {
     toast(describeError(err), true);
   }

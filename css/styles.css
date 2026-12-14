@@ -230,3 +230,9 @@ dialog::backdrop { background: rgba(4, 2, 20, .75); backdrop-filter: blur(4px); 
 }
 .group-title::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--glass-line), transparent); }
 .group-title:first-child { margin-top: 0; }
+
+/* owners panel */
+#owner-select { margin-bottom: 10px; }
+#owner-form { margin-bottom: 10px; }
+#owner-delete { width: 100%; }
+#owner-delete:disabled { opacity: .45; cursor: not-allowed; }

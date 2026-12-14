@@ -22,6 +22,8 @@
   <main>
     <section class="panel" aria-labelledby="summary-heading">
       <h2 id="summary-heading">Task summary</h2>
+      <label for="owner-select">Owner</label>
+      <select id="owner-select"></select>
       <dl>
         <dt>Total tasks</dt><dd id="total">—</dd>
         <dt>Completed tasks</dt><dd id="completed">—</dd>
@@ -39,11 +41,13 @@
   </main>
 
   <script type="module">
-    import { loadConfig, isConfigured, getTasks, getCategories } from './js/api.js';
+    import { loadConfig, isConfigured, getTasks, getCategories, getOwners, getOwnerId, setOwnerId } from './js/api.js';
 
     const refresh = document.getElementById('refresh');
     const status = document.getElementById('status');
     const categoryList = document.getElementById('categories');
+    const ownerSelect = document.getElementById('owner-select');
+    ownerSelect.addEventListener('change', () => { setOwnerId(ownerSelect.value); refreshStatistics(); });
 
     function renderStatistics(tasks, categories) {
       let completed = 0;
@@ -84,6 +88,10 @@
         await loadConfig();
         if (!isConfigured()) throw new Error('Supabase is not configured.');
 
+        const owners = await getOwners();
+        if (!owners.some((o) => o.id === getOwnerId())) setOwnerId(owners[0]?.id);
+        ownerSelect.replaceChildren(...owners.map((o) => new Option(o.name, o.id)));
+        ownerSelect.value = String(getOwnerId());
         const [tasks, categories] = await Promise.all([getTasks(), getCategories()]);
         renderStatistics(tasks, categories);
         status.textContent = `Last updated: ${new Date().toLocaleTimeString()}`;

@@ -26,10 +26,33 @@
     Put your project URL and public anon key into <code>config.json</code>, then reload.
   </div>
 
+  <div id="migration-banner" class="banner" hidden role="alert">
+    <strong>The owners table is missing.</strong>
+    Run <code>migration_owners.sql</code> once in the Supabase SQL Editor, then reload.
+  </div>
+
   <main class="layout">
     <aside class="sidebar" aria-label="Create">
+      <section class="panel" aria-labelledby="owners-heading">
+        <div class="panel-head">
+          <h2 id="owners-heading">Owner</h2>
+          <span class="count-pill" id="owner-count" aria-label="Number of owners">0</span>
+        </div>
+        <label for="owner-select" class="sr">Current owner</label>
+        <select id="owner-select" aria-label="Current owner"></select>
+        <form id="owner-form" novalidate>
+          <label for="owner-name" class="sr">New owner name</label>
+          <div class="inline">
+            <input id="owner-name" name="name" maxlength="50" required placeholder="Add an owner…" autocomplete="off">
+            <button class="btn btn-secondary" type="submit">Add</button>
+          </div>
+        </form>
+        <button class="btn btn-danger small-btn" type="button" id="owner-delete">Delete this owner</button>
+        <p class="muted small">Every owner has their own tasks and categories. Pick an owner to open their task manager.</p>
+      </section>
+
       <section class="panel">
-        <h2>New task</h2>
+        <h2>New task <span class="muted small" id="owner-label"></span></h2>
         <form id="task-form" novalidate>
           <label for="task-title">Title</label>
           <input id="task-title" name="title" maxlength="200" required placeholder="e.g. Finish the report" autocomplete="off">
