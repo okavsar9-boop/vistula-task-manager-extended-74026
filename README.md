@@ -5,9 +5,9 @@ Task manager with categories, built with plain HTML, CSS and JavaScript, hosted 
 | | |
 |---|---|
 | **Student ID** | `74026` |
-| **Live application** | https://okavsar9-boop.github.io/vistula-task-manager-extended/ |
-| **info.json** | https://okavsar9-boop.github.io/vistula-task-manager-extended/info.json |
-| **Statistics page** | https://okavsar9-boop.github.io/vistula-task-manager-extended/statistics.html |
+| **Live application** | https://okavsar9-boop.github.io/vistula-task-manager-extended-74026/ |
+| **info.json** | https://okavsar9-boop.github.io/vistula-task-manager-extended-74026/info.json |
+| **Statistics page** | https://okavsar9-boop.github.io/vistula-task-manager-extended-74026/statistics.html |
 
 ## Features
 
